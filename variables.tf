@@ -85,6 +85,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.fluid_relay_servers : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.fluid_relay_servers : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
@@ -96,7 +104,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned", "SystemAssigned, UserAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned, SystemAssigned, UserAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\", \"SystemAssigned, UserAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.fluid_relay_servers : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -104,8 +120,16 @@ EOT
         v.storage_sku == null || (contains(["basic", "standard"], v.storage_sku))
       )
     ])
-    error_message = "must be one of: basic, standard"
+    error_message = "must be one of: \"basic\", \"standard\""
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.fluid_relay_servers : (
+        v.customer_managed_key == null || (can(regex("^(/[^/]+/[^/]+)+$", v.customer_managed_key.user_assigned_identity_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
